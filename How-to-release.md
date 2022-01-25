@@ -48,7 +48,7 @@ git checkout -b r0.3
 git push origin r0.3
 ```
 
-Finally raise an issue and corresponding pull request to update the master branch to the next major version, i.e. `0.4.0-SNAPSHOT`. Note that we are bumping up the middle digit because, in our example, we are releasing `0.3.0`. If we were releasing say `1.0.0`, then we would change `connectorVersion` to `1.1.0-SNAPSHOT`.
+Finally raise an issue and corresponding pull request to update the master branch to the next major version, i.e. `0.4.0-SNAPSHOT`. Note that we are bumping up the middle digit because, in our example, we are releasing `0.3.0`. If we were releasing say `1.0.0`, then we would change `pravegaVersion` to `1.1.0-SNAPSHOT`.
 
 Now the release branch is ready to go.
 
@@ -58,7 +58,7 @@ Days before the release starts, please gather the information of the highlight f
 First identify the branch you'll be working on. It will be named `rX.Y`, e.g., `r0.2`. The steps are:
 
 1. Create a new temporary release branch on the basis of `r0.2`, named as `rc0.2.1-rc0`.
-2. Changing `connectorVersion` and `pravegaVersion` in `gradle.properties` from `X.Y.Z-SNAPSHOT` to `X.Y.Z`. For example, if the current value is `connectorVersion=0.2.1-SNAPSHOT`, then change it to `connectorVersion=0.2.1`.
+2. Change the `pravegaVersion` in `gradle.properties` from `X.Y.Z-SNAPSHOT` to `X.Y.Z`. For example, if the current value is `pravegaVersion=0.2.1-SNAPSHOT`, then change it to `pravegaVersion=0.2.1`.
 3. Push this commit
 4. Tag the commit with `vX.Y.Z-rc0` and push this tag. For example, `v0.2.1-rc0`.
 5. Drop the artifacts in sonatype in the last release candidate if there is one.
@@ -156,4 +156,4 @@ Once you are ready, run the following steps:
 Note: You might need to use `sudo` to run the last two commands.
 
 # After the release
-Once the release is done, create an issue and corresponding pull request to change the `connectorVersion` in `gradle.properties` to `X.Y.(Z+1)-SNAPSHOT` for the release branch.
+Once the release is done, create an issue and corresponding pull request to change the `pravegaVersion` in `gradle.properties` to `X.Y.(Z+1)-SNAPSHOT` for the release branch.
