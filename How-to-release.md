@@ -62,7 +62,7 @@ First identify the branch you'll be working on. It will be named `rX.Y`, e.g., `
 3. Push this commit
 4. Tag the commit with `vX.Y.Z-rc0` and push this tag. For example, `v0.2.1-rc0`.
 5. Drop the artifacts in sonatype in the last release candidate if there is one.
-6. Publish the release artifacts in the staging maven repository for verification. (*Note*: 1. Do not click "Release" in this step! 2. For now, we need to publish the recent three Flink versions(on three branches), so there will be totally three artifacts to publish)
+6. Publish the release artifacts in the staging maven repository for verification. (*Note*: 1. Do not click "Release" in this step!)
 7. Delete this temporary branch.
 
 ### Publishing to sonatype maven repository
@@ -81,7 +81,7 @@ The community including the release manager will be responsible for verifying th
 
 - All the unit and integration tests pass
 - Checksums of the artifacts and source code are correct
-- Verify that it can locate, build and run with the staging artifacts. For example, use the [Pravega samples](https://github.com/pravega/pravega-samples) and checkout `dev` branch to verify. Better to run some Flink applications in it to make sure the connector works well as expected.
+- Verify that it can locate, build and run with the staging artifacts. For example, use the [Pravega samples](https://github.com/pravega/pravega-samples) and checkout `dev` branch to verify.
 
 It is possible that a release candidate is problematic and we need to do a new release candidate. In this case, we need to repeat the steps above as many times as needed.
 
@@ -157,13 +157,3 @@ Note: You might need to use `sudo` to run the last two commands.
 
 # After the release
 Once the release is done, create an issue and corresponding pull request to change the `connectorVersion` in `gradle.properties` to `X.Y.(Z+1)-SNAPSHOT` for the release branch.
-
-
-# Appendix
-
-## Generate documentation files for publishing
-For generating the documentation files for publishing to http://pravega.io site, run the following command from the `flink-connector` workspace location and it generate the docs under `<CONNECTOR_HOME>/build/mkdocs/documentation/generated/` location.
-
-```
-./gradlew clean mkdocsBuild
-```
