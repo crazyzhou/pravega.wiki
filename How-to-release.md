@@ -3,7 +3,7 @@ If you are releasing a version of Pravega, then you must read and follow the ins
 # Before you Begin
 Before you begin, take a moment to ensure that you have the following:
 
-1. A set of GPG signing key and password, which will be used for signing the artifacts. Follow these Github instructions for generating and configuring one.
+1. A set of GPG signing key and password, which will be used for signing the artifacts. Follow these [Github instructions](https://help.github.com/en/articles/generating-a-new-gpg-key) for generating and configuring one.
 
 GnuPG 2.1 switched to a new keyring format, for which the keys are stored in the `pubring.kbx` file. Since the release requires a `secring.gpg` file, you could create one like this:
 
@@ -16,8 +16,17 @@ gpg --list-secret-keys --keyid-format LONG
 # Create the secring.gpg
 gpg --export-secret-key <Your key-id> > ~/.gnupg/secring.gpg
 ```
+2. Dockerhub username/password with access to the Pravega repository
 
-2. Sonatype username/password with access to the `io.pravega` group. See this [guide](http://central.sonatype.org/pages/ossrh-guide.html) for how to create an account.
+For setting up docker see: https://docs.docker.com/engine/install/ubuntu/
+
+For configuring to run as a non-root user see: https://docs.docker.com/engine/install/linux-postinstall/, https://docs.docker.com/engine/security/rootless/
+
+3. Sonatype username/password with access to the `io.pravega` group. See this [guide](http://central.sonatype.org/pages/ossrh-guide.html) for how to create an account.
+
+# Announcing the release
+
+When starting the release process, create a new release specific channel on pravega.io slack with name like pravega-release-090 and keep posting the progress on the release on this channel from time to time. You can also ask external contributors to validate the release using this channel.
 
 # Perform the release
 
@@ -60,10 +69,7 @@ First identify the branch you'll be working on. It will be named `rX.Y`, e.g., `
 For step 5, please run the following steps:
 * Build with the following command:
 ```
-# For Scala 2.12
-./gradlew clean assemble publishToRepo -PdoSigning=true -Psigning.password=<signing-password> -PpublishUrl=mavenCentral -PpublishUsername=<sonatype-username> -PpublishPassword=<sonatype-password>
-# For Scala 2.11
-./gradlew clean assemble publishToRepo -PdoSigning=true -Psigning.password=<signing-password> -PpublishUrl=mavenCentral -PpublishUsername=<sonatype-username> -PpublishPassword=<sonatype-password> -PflinkScalaVersion=2.11
+./gradlew clean assemble publish -PdoSigning=true -Psigning.password=<signing-password> -PpublishUrl=mavenCentral -PpublishUsername=<sonatype-username> -PpublishPassword=<sonatype-password>
 ```
 * Login to Nexus Repository Manager using sonatype credentials with write access to io.pravega group.
 * Under Build Promotion -> Staging Repositories, locate the staging repository that was created for the latest publish (format iopravega-XXXX, for example iopravega-1004)
@@ -102,24 +108,23 @@ Run the following commands to build the distribution artifacts
 
 ```
 git checkout r0.3
-./gradlew clean publishToMavenLocal
+./gradlew clean distribution
 ```
 
-The files resulting from the build will be under `~/.m2/repository/io/pravega/pravega-connectors-flink-<FLINK-VERSION>_2.12/<RELEASE-VERSION>`. For each one of the `.jar` files in that directory, generate checksums (currently `md5`, `sha1`, and `sha256`). It is easy to do it with a simple bash script along the lines of:
+The files resulting from the build will be under `build/distributions`. For each one of the `.jar` files in that directory, generate checksums (currently `md5`, `sha1`, and `sha256`). It is easy to do it with a simple bash script along the lines of:
 
 ```
 #!/bin/bash
 
-for file in ./*.jar ; do md5sum $file > $file.md5 ; done
-for file in ./*.jar ; do shasum -a 1 $file > $file.sha1 ; done
-for file in ./*.jar ; do shasum -a 256 $file > $file.sha256 ; done
+for file in ./*.tgz ; do md5sum $file > $file.md5 ; done
+for file in ./*.tgz ; do shasum -a 1 $file > $file.sha1 ; done
+for file in ./*.tgz ; do shasum -a 256 $file > $file.sha256 ; done
+for file in ./*.tgz ; do gpg --armor --output $file.asc --detach-sig $file ; done
+for file in ./*.zip ; do md5sum $file > $file.md5 ; done
+for file in ./*.zip ; do shasum -a 1 $file > $file.sha1 ; done
+for file in ./*.zip ; do shasum -a 256 $file > $file.sha256 ; done
+for file in ./*.zip ; do gpg --armor --output $file.asc --detach-sig $file ; done
 ```
-
-*Note*: In the future, we might want to automate the generation of checksums via gradle.
-
-#### Prepare the source code
-Source code is also required in the release. For source code, we need to clean up the unnecessary files such as IDE settings, local temp files, logs and files in the submodule, and then package the folder into a `.zip` file and a `.tar.gz` file. For each file, we still need to generate checksums (currently `md5`, `sha1`, and `sha256`).
-
 #### Upload the files to the pre-release draft
 In the draft on GitHub, upload all the jar files and source code package (and its checksums).
 
@@ -140,8 +145,19 @@ Finally, click the "Publish release" button to publish git github release.
 
 If release candidate phase is ommitted, please refer to [the above section](#publishing-to-sonatype-maven-repository) to publish the artifact first. Choose the latest release candidate in sonatype and click on the "Release" button in the top menu bar to release the artifact. Wait until it shows up in Maven Central, it takes some [time](http://central.sonatype.org/pages/ossrh-guide.html#SonatypeOSSMavenRepositoryUsageGuide-9.ActivateCentralSync).
 
+### Step 4: Pushing the images to Docker Hub
+For this step, you need a Docker Hub account. If your account is not associated to Pravega, then please get in touch with some committer who can grant you access.
+
+Once you are ready, run the following steps:
+
+- `docker login` (using a dockerhub account with write access)
+- `./gradlew clean docker dockerPush` (this pushes the specific version tags)
+- `docker push pravega/pravega:latest & docker push pravega/bookkeeper:latest` (this updates the latest tags, if desired)
+Note: You might need to use `sudo` to run the last two commands.
+
 # After the release
 Once the release is done, create an issue and corresponding pull request to change the `connectorVersion` in `gradle.properties` to `X.Y.(Z+1)-SNAPSHOT` for the release branch.
+
 
 # Appendix
 
