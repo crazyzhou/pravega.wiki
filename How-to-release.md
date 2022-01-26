@@ -30,6 +30,9 @@ When starting the release process, create a new release specific channel on prav
 
 # Perform the release
 
+In general, the procedure can be demonstrated into this flow chart below.
+![Flow chart](https://s3-us-west-1.amazonaws.com/groupsioattachments/96420/87436993/1/0?AWSAccessKeyId=AKIAJECNKOVMCCU3ATNQ&Expires=1643181573&Signature=UEBKck%2BzW2PhI3Uwb2ykUw0BYfc%3D&response-content-disposition=inline%3B+filename%3D%22Brian%2520proposal_Major%2520release%2520flow.jpg%22)
+
 ## Preparing the branch and release notes
 
 First, please make any necessary changes to the branch you will be working on as part of releasing. There are two possible situations:
