@@ -1,4 +1,14 @@
-If you are releasing a version of Pravega, then you must read and follow the instructions, preferably read ahead a few steps to avoid errors. The steps here are based on the experience we are building across releases, so if you see any point that requires changes or more detail, feel free to raise it or modify the document.
+Each release should be executed by a Release Manager, who is selected/proposed by the steering committee. This document describes the process that the Release Manager follows to perform a release. Any changes to this process should be discussed and adopted on the dev@ mailing list.
+
+If you are releasing a version of Pravega, then you must read and follow the instructions, preferably read ahead a few steps to avoid errors.
+
+# Overview
+
+The release process consists of several steps:
+![release process](https://cwiki.apache.org/confluence/download/attachments/73631092/release-guide-1.png?version=1&modificationDate=1501073770000&api=v2)
+
+Here is the detailed operations that a release manager should follow:
+![details steps](https://lists.cncf.io/g/cncf-pravega-dev/attachment/1/0/Brian%20proposal_Major%20release%20flow.jpg)
 
 # Before you Begin
 Before you begin, take a moment to ensure that you have the following:
