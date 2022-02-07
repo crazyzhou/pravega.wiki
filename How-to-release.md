@@ -89,6 +89,7 @@ For step 5, please run the following steps:
 ## Verifying and voting the release candidate
 The community including the release manager will be responsible for verifying the release candidate. There are a few things to check including
 
+- No open release-blocking issues
 - All the unit and integration tests pass
 - Checksums of the artifacts and source code are correct
 - Verify that it can locate, build and run with the staging artifacts. For example, use the [Pravega samples](https://github.com/pravega/pravega-samples) and checkout `dev` branch to verify.
