@@ -1,19 +1,51 @@
 Each release should be executed by a Release Manager, who is selected/proposed by the steering committee. This document describes the process that the Release Manager follows to perform a release. Any changes to this process should be discussed and adopted on the dev@ mailing list.
 
-If you are releasing a version of Pravega, then you must read and follow the instructions, preferably read ahead a few steps to avoid errors.
+This release process should be followed by all the Java-based projects with regular releases along with Pravega inside Pravega organization. Currently there are six projects that should follow such process to release.
+
+- [Pravega](https://github.com/pravega/pravega)
+- [Pravega Keycloak Client](https://github.com/pravega/pravega-keycloak)
+- [Pravega Schema Registry](https://github.com/pravega/schema-registry)
+- [Pravega Flink Connector](https://github.com/pravega/flink-connectors)
+- [Pravega Spark Connector](https://github.com/pravega/spark-connectors)
+- [Pravega Samples](https://github.com/pravega/pravega/pravega-samples)
+
+If you are releasing the project, then you must read and follow the instructions carefully. The releases are a public face of the project and most users interact with the project only through the releases, so they need to be treated with great importance.
 
 # Overview
 
-The release process consists of several steps:
 ![release process](https://cwiki.apache.org/confluence/download/attachments/73631092/release-guide-1.png?version=1&modificationDate=1501073770000&api=v2)
 
-Here is the detailed operations that a release manager should follow:
-![details steps](https://lists.cncf.io/g/cncf-pravega-dev/attachment/1/0/Brian%20proposal_Major%20release%20flow.jpg)
+The release process consists of several steps:
 
-# Before you Begin
-Before you begin, take a moment to ensure that you have the following:
+1. Decide to release
+2. Prepare for the release
+3. Build a release candidate
+4. Vote on the release candidate
+5. If necessary, fix any issues and go back to step 3.
+6. Finalize the release
+7. Promote the release
 
-1. A set of GPG signing key and password, which will be used for signing the artifacts. Follow these [Github instructions](https://help.github.com/en/articles/generating-a-new-gpg-key) for generating and configuring one.
+For Pravega releases, all these steps should be done.
+
+For the other ecosystem projects, as most of the validation is already done in the Pravega release voting phase, step 4 and 5 can be skipped to reduce the complexity and accelerate the whole pipeline.
+
+As the current projects have dependencies within these projects, the formal release should happen
+in the following order.
+
+> Pravega -> Pravega Keycloak Client / Pravega Spark Connector -> Pravega Schema Registry -> Pravega Flink Connector -> Pravega Samples
+
+# Decide to release
+Deciding to release is the first step of the release process. This is a consensus-based decision of the entire community, There is no formal process to decide to release, but any objections needs to be resolved by consensus before starting the release.
+
+Selecting a Release Manager is the next step. All the project committers can volunteer to be the release manager, and the steering committee can select or propose one as the release manager. Release managers should take responsibility to track the release progress and perform the actions during the whole release phase.
+
+# Prepare for the release
+
+Before your first release, you should perform one-time configuration steps. This will set up your security keys for signing the release and access to various release repositories.
+
+## One-time configuration steps
+
+1. A set of GPG signing key and password, which will be used for signing the artifacts. follow these [Github instructions](https://help.github.com/en/articles/generating-a-new-gpg-key) for generating and configuring one.
 
 GnuPG 2.1 switched to a new keyring format, for which the keys are stored in the `pubring.kbx` file. Since the release requires a `secring.gpg` file, you could create one like this:
 
@@ -26,26 +58,29 @@ gpg --list-secret-keys --keyid-format LONG
 # Create the secring.gpg
 gpg --export-secret-key <Your key-id> > ~/.gnupg/secring.gpg
 ```
-2. Dockerhub username/password with access to the Pravega repository
+
+2. Sonatype username/password with access to the `io.pravega` group. See this [guide](http://central.sonatype.org/pages/ossrh-guide.html) for how to create an account. You need to comment in this [ticket](https://issues.sonatype.org/browse/OSSRH-30708) and ask someone who already has deployer access to approve in order to get the permission to the `io.pravega` group.
+
+3. Dockerhub username/password with access to the Pravega repository (Only required for Pravega)
 
 For setting up docker see: https://docs.docker.com/engine/install/ubuntu/
 
 For configuring to run as a non-root user see: https://docs.docker.com/engine/install/linux-postinstall/, https://docs.docker.com/engine/security/rootless/
 
-3. Sonatype username/password with access to the `io.pravega` group. See this [guide](http://central.sonatype.org/pages/ossrh-guide.html) for how to create an account.
+## Announcing the release process starts
+When starting the release process, Pravega release managers should create a new release specific channel on pravega.io slack with name like pravega-release-090 and keep posting the progress on the release on this channel from time to time. All the ecosystem projects release managers should be invited into this channel for continuous discussion. You can also ask external contributors to validate the release using this channel.
 
-# Announcing the release
+## Preparing the release notes
+Please gather the information of the highlight features and important fixes in the release from all the component owners and prepare the release notes. You can also refer to previous releases for an example of how to put together notes.
 
-When starting the release process, create a new release specific channel on pravega.io slack with name like pravega-release-090 and keep posting the progress on the release on this channel from time to time. You can also ask external contributors to validate the release using this channel.
+## Preparing the branch
 
-# Perform the release
+There are two possible situations:
 
-## Preparing the branch and release notes
+* Bug-fix release: This is a minor release version over an existing release branch, there is NO NEED to create a new branch.
+* Feature release or non-backward-compatible release: This is a major release based on `master` branch. This is a version change to either the first or the middle digit, and it requires a new release branch.
 
-First, please make any necessary changes to the branch you will be working on as part of releasing. There are two possible situations:
-
-* Bug-fix release: This is a minor release version over an existing release branch, there is no need to create a new branch.
-* Feature release or non-backward-compatible release: This is a major release based on `master` branch. This is a version change to either the first or the middle digit, and it requires a new release branch. The process is the following, assuming for the sake of example that the new release is `0.3.0`:
+When a new release branch needs to be created, you first need to tag the forking point on master branch and then create the release branch named as `rX.Y`. Assuming for the sake of example that the new release is `0.3.0`, the detailed commands needs to be executed.
 
 ```
 # Tag the branch cut position with `branch-X.Y`
@@ -58,49 +93,114 @@ git checkout -b r0.3
 git push origin r0.3
 ```
 
-Finally raise an issue and corresponding pull request to update the master branch to the next major version, i.e. `0.4.0-SNAPSHOT`. Note that we are bumping up the middle digit because, in our example, we are releasing `0.3.0`. If we were releasing say `1.0.0`, then we would change `pravegaVersion` to `1.1.0-SNAPSHOT`.
-
 Now the release branch is ready to go.
 
-Days before the release starts, please gather the information of the highlight features and important fixes in the release and prepare the release notes. See previous releases for an example of how to put together notes.
+# Build a release candidate
 
-## Making a release candidate
-First identify the branch you'll be working on. It will be named `rX.Y`, e.g., `r0.2`. The steps are:
+When the community has the consensus to start a release candidate without any concerns or objections on open release-blocking issues, you can start to build a release candidate.
 
-1. Create a new temporary release branch on the basis of `r0.2`, named as `rc0.2.1-rc0`.
-2. Change the `pravegaVersion` in `gradle.properties` from `X.Y.Z-SNAPSHOT` to `X.Y.Z`. For example, if the current value is `pravegaVersion=0.2.1-SNAPSHOT`, then change it to `pravegaVersion=0.2.1`.
-3. Push this commit
-4. Tag the commit with `vX.Y.Z-rc0` and push this tag. For example, `v0.2.1-rc0`.
-5. Drop the artifacts in sonatype in the last release candidate if there is one.
-6. Publish the release artifacts in the staging maven repository for verification. (*Note*: 1. Do not click "Release" in this step!)
-7. Delete this temporary branch.
+Pravega release managers should keep in mind that the core of the release process is the build-vote-fix cycle. Each cycle produces one release candidate. The Release Manager repeats this cycle until the community approves one release candidate, which is then finalized.
 
-### Publishing to sonatype maven repository
-For step 5, please run the following steps:
-* Build with the following command:
+To start a release candidate, you now need to do several things:
+- Create and tag the release candidate on github
+- Deploy jar artifacts to the Sonatype Repository, which is the staging area for deploying the jars to Maven Central
+- Announce in the public release Slack channel
+
+## Tagging the candidate on Github
+First make sure you work on the release branch named `rX.Y`, e.g, `r0.3`. 
+
+Before you execute any command, double check and keep these two things in mind.
+- What version we want to release as `X.Y.Z`, e.g, `0.3.0`
+- The release candidate number `N`. The number `N` starts with 0 and increment for each candidate.
+
+Next, follow the below steps carefully to start a release candidate, here we still take `0.3.0` release as an example, so you need to replace with the correct version and number in some places.
+
+1. Create a new _temporary_ release branch on the latest commit of `rX.Y` branch, named as `release-X.Y.Z-rcN`, e.g. `release-0.3.0-rc0`. (The "temporary" here means that you need to clean up the branch after the process finishes)
+
+```
+// Make sure you are on the right commit
+git checkout -b release-0.3.0-rc0
+```
+
+2. Remove the `-SNAPSHOT` suffix in all the versions of Pravega projects in `gradle.properties`. For example, if the current value is `pravegaVersion=0.3.0-SNAPSHOT`, then change it to `pravegaVersion=0.3.0`.
+
+3. Push this commit onto the release branch. The commit message should be `Add release X.Y.Z`. A pull request is NOT required for this commit.
+```
+git commit -s -am "Add release 0.3.0"
+git push origin release-0.3.0-rc0
+```
+
+4. Tag the commit with `vX.Y.Z-rcN` and push this tag. For example, `v0.3.0-rc0`.
+```
+git tag v0.3.0-rc0
+git push origin v0.3.0-rc0
+``` 
+
+5. Delete the temporary release branch.
+```
+git branch -D release-0.3.0-rc0
+```
+
+## Staging the binary releases
+* Build with the following command, there could be some slight differences regarding the parameters and plugin used for publishing.
 ```
 ./gradlew clean assemble publish -PdoSigning=true -Psigning.password=<signing-password> -PpublishUrl=mavenCentral -PpublishUsername=<sonatype-username> -PpublishPassword=<sonatype-password>
 ```
-* Login to Nexus Repository Manager using sonatype credentials with write access to io.pravega group.
-* Under Build Promotion -> Staging Repositories, locate the staging repository that was created for the latest publish (format iopravega-XXXX, for example iopravega-1004)
-* Select the repository and select the Close button in the top menu bar. This will perform validations to ensure that the contents meets the maven requirements (contains signatures, javadocs, sources, etc). This operation takes a short time to complete, press the Refresh button in the top menu bar occasionally until the operation completes.
+
+* Login to [Nexus Repository Manager](https://oss.sonatype.org) using sonatype credentials with write access to io.pravega group.
+* Under Build Promotion -> Staging Repositories
+  * Drop the staging repository of the previous rejected release candidate if there is one
+  * Locate the staging repository that was created for the latest publish (format iopravega-XXXX, for example iopravega-1004)
+* Select the repository and click the "Close" button in the top menu bar. This will perform validations to ensure that the contents meets the maven requirements (contains signatures, javadocs, sources, etc). This operation takes a short time to complete, press the Refresh button in the top menu bar occasionally until the operation completes.
 * Once the operation completes, locate the URL field in the Summary tab of the newly closed repository (it will be something like https://oss.sonatype.org/content/repositories/iopravega-XXXX where XXXX is the number of the staging repository). This should be tested to ensure that all artifacts are present and functions as expected.
 
-## Verifying and voting the release candidate
-The community including the release manager will be responsible for verifying the release candidate. There are a few things to check including
+# Vote on the release candidate
+Note again that this vote phase is not strictly required for ecosystem projects. 
+
+## Announcing for voting
+Once you have built and individually reviewed the release candidate, please share it for the community-wide review. You need to share these things to the Slack channel for this release candidate.
+- The link of the github release candidate tag
+- The Sonatype staging repository
+- The release notes
+
+Here is the message template.
+```
+Hi everyone,
+Please review and vote on the release candidate #0 for the version 0.3.0, as follows:
++1, Approve the release
+-1, Do not approve the release (please provide specific comments)
+
+Github link: https://github.com/pravega/pravega/releases/tag/v0.3.0-rc0
+Sonatype link: https://oss.sonatype.org/content/repositories/iopravega-1004
+Release notes: https://gist.github.com/crazyzhou/f53ccfc395ce35f4d09bc2a27dsbcf69
+```
+
+## Voting process
+The community including the release manager will be responsible for verifying the release candidate. Anyone can vote +1 or -1 on the release candidates, which helps to gain more confidence on the release. The vote happens on the release Slack channel. The necessary conditions for the release vote to pass are shown [here](https://github.com/pravega/.github/blob/main/governance.md#actions).
+
+There are a few things to check including
 
 - No open release-blocking issues
 - All the unit and integration tests pass
 - Checksums of the artifacts and source code are correct
-- Verify that it can locate, build and run with the staging artifacts. For example, use the [Pravega samples](https://github.com/pravega/pravega-samples) and checkout `dev` branch to verify.
+- Verify that it can locate, build and run with the staging artifacts. For example, use the [Pravega samples](https://github.com/pravega/pravega-samples) to verify.
 
-It is possible that a release candidate is problematic and we need to do a new release candidate. In this case, we need to repeat the steps above as many times as needed.
+It is possible that a release candidate is problematic or denied. In this case, you need to announce the cancellation of this vote, and then fixes issues and repeats the cycle.
 
-Once the community passes the vote, the formal release can go on.
+Once the community passes the vote, you need to announce the vote passing in the channel.
 
-## Formal release
+# Fix any issues
+Any issues identified during the community review and vote should be fixed in this step.
 
-### Step 1: Tagging
+Code changes should be proposed as standard pull requests to the master branch and reviewed using the normal contributing process. Then, relevant changes should be cherry-picked into the release branch. The cherry-pick commits should then be proposed as the pull requests against the release branch, again reviewed and merged using the normal contributing process.
+
+Once all issues have been resolved, you should go back and build a new release candidate with these changes.
+
+# Finalize the release
+
+Once the release candidate has been reviewed and approved by the community, the release should be finalized. This involves the github release announcement, deployment of the jar artifacts on maven central, document updates, official docker images publish, etc.
+
+## Step 1: Tagging
 ```
 # Checkout to the latest successful-voted tag
 git checkout v0.3.0-rc2
@@ -109,62 +209,72 @@ git tag v0.3.0
 git push origin v0.3.0
 ```
 
-### Step 2: Create a release on GitHub
+## Step 2: Create the release page on GitHub
 
-On the GitHub repository page, go to "Releases" and create a new draft. On the draft, fill out the tag field and select the appropriate branch, and then:
+On the GitHub repository page, go to "Releases" and create a new draft. On the draft, fill out the tag field with the correct tag and do NOT check the pre-release box. There are two sections needs to be filled in this github page.
+- Release notes
+- Release assets
 
-#### Prepare the distribution artifacts
+### Release notes
+Some introductory text, highlighting the important changes going in the release. This should be reviewed earlier by the community.
+
+### Release assets
 
 Run the following commands to build the distribution artifacts
-
 ```
-git checkout r0.3
 ./gradlew clean distribution
 ```
 
-The files resulting from the build will be under `build/distributions`. For each one of the `.jar` files in that directory, generate checksums (currently `md5`, `sha1`, and `sha256`). It is easy to do it with a simple bash script along the lines of:
-
+The files resulting from the build will be under `build/distributions`. For each one of the `.zip`, `.tgz` or `.jar` files in that directory, generate checksums (currently `md5`, `sha1`, and `sha256`). It is easy to do with this bash script.
 ```
 #!/bin/bash
 
-for file in ./*.tgz ; do md5sum $file > $file.md5 ; done
+for file in ./*.tgz ; do md5 $file > $file.md5 ; done
 for file in ./*.tgz ; do shasum -a 1 $file > $file.sha1 ; done
 for file in ./*.tgz ; do shasum -a 256 $file > $file.sha256 ; done
 for file in ./*.tgz ; do gpg --armor --output $file.asc --detach-sig $file ; done
-for file in ./*.zip ; do md5sum $file > $file.md5 ; done
+
+for file in ./*.zip ; do md5 $file > $file.md5 ; done
 for file in ./*.zip ; do shasum -a 1 $file > $file.sha1 ; done
 for file in ./*.zip ; do shasum -a 256 $file > $file.sha256 ; done
 for file in ./*.zip ; do gpg --armor --output $file.asc --detach-sig $file ; done
+
+for file in ./*.jar ; do md5 $file > $file.md5 ; done
+for file in ./*.jar ; do shasum -a 1 $file > $file.sha1 ; done
+for file in ./*.jar ; do shasum -a 256 $file > $file.sha256 ; done
+for file in ./*.jar ; do gpg --armor --output $file.asc --detach-sig $file ; done
 ```
-#### Upload the files to the pre-release draft
-In the draft on GitHub, upload all the jar files and source code package (and its checksums).
+Upload all these files and its checksums onto the "Assets" section.
 
-#### Release notes
-Create a release notes text file containing the following:
-1. The prepared introductory text, highlighting the important changes going in the release.
-2. A full list of commits that you can get with the following command:
-```
-   > git log <commit-id-of-last-release>..<current-commit-id>
-```
+Finally, double check all the content is correct and then you can click the "Publish" button to publish the formal github release.
 
-* `<commit-id-of-last-release>` depends on the kind of release you are doing. If it is bug-fix release, then we can use the tag of the last branch release. For new branches, we have been adding `branch-X.Y` tags at the branch point for convenience. 
-* `<current-commit-id>` is the commit point of the release candidate you are working on.
+## Step 3: Release the artifact to maven central
 
-Finally, click the "Publish release" button to publish git github release.
+Choose the latest release candidate in sonatype and click on the "Release" button in the top menu bar to release the artifact. Wait until it shows up in Maven Central, it takes some [time](http://central.sonatype.org/pages/ossrh-guide.html#SonatypeOSSMavenRepositoryUsageGuide-9.ActivateCentralSync).
 
-### Step 3: Releasing the artifact to maven central
+## Step 4: Documentation
 
-If release candidate phase is ommitted, please refer to [the above section](#publishing-to-sonatype-maven-repository) to publish the artifact first. Choose the latest release candidate in sonatype and click on the "Release" button in the top menu bar to release the artifact. Wait until it shows up in Maven Central, it takes some [time](http://central.sonatype.org/pages/ossrh-guide.html#SonatypeOSSMavenRepositoryUsageGuide-9.ActivateCentralSync).
+Generate the documentation and update onto the website.
 
-### Step 4: Pushing the images to Docker Hub
-For this step, you need a Docker Hub account. If your account is not associated to Pravega, then please get in touch with some committer who can grant you access.
+## Step 5: Push the images to Docker Hub (Only required for Pravega)
+For this step, you need a Docker Hub account associated to Pravega.
 
 Once you are ready, run the following steps:
 
 - `docker login` (using a dockerhub account with write access)
 - `./gradlew clean docker dockerPush` (this pushes the specific version tags)
 - `docker push pravega/pravega:latest & docker push pravega/bookkeeper:latest` (this updates the latest tags, if desired)
+
 Note: You might need to use `sudo` to run the last two commands.
 
-# After the release
-Once the release is done, create an issue and corresponding pull request to change the `pravegaVersion` in `gradle.properties` to `X.Y.(Z+1)-SNAPSHOT` for the release branch.
+# Promote the release
+
+After the release is done, please share the release news in both `#general` and the release channel.
+
+## Cleanups
+
+Please double check and drop if there are no staging repositories for this release on sonatype.
+
+Once the release is done, create an issue and corresponding pull request to change the `pravegaVersion` in `gradle.properties` to `X.Y.(Z+1)-SNAPSHOT` for the release branch `rX.Y`.
+
+If it is a major release, you should also create an issue and corresponding pull request to bump the major version as `X.(Y+1).0-SNAPSHOT` on the master branch.
