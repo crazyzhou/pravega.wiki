@@ -269,7 +269,7 @@ Note: You might need to use `sudo` to run the last two commands.
 
 # Promote the release
 
-After the release is done, please share the release news in both `#general` and the release channel.
+After the release is done, please share the release announcement in both `#general` and the release channel.
 
 ## Cleanups
 
