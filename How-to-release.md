@@ -192,7 +192,7 @@ Once the community passes the vote, you need to announce the vote passing in the
 # Fix any issues
 Any issues identified during the community review and vote should be fixed in this step.
 
-Code changes should be proposed as standard pull requests to the master branch and reviewed using the normal contributing process. Then, relevant changes should be cherry-picked into the release branch. The cherry-pick commits should then be proposed as the pull requests against the release branch, again reviewed and merged using the normal contributing process.
+Code changes should be proposed as standard pull requests to the `master` branch and reviewed using the normal contributing process. Then, relevant changes should be cherry-picked into the release branch. The cherry-pick commits should then be proposed as the pull requests against the release branch, again reviewed and merged using the normal contributing process.
 
 Once all issues have been resolved, you should go back and build a new release candidate with these changes.
 
