@@ -104,7 +104,6 @@ Pravega release managers should keep in mind that the core of the release proces
 To start a release candidate, you now need to do several things:
 - Create and tag the release candidate on github
 - Deploy jar artifacts to the Sonatype Repository, which is the staging area for deploying the jars to Maven Central
-- Announce in the public release Slack channel
 
 ## Tagging the candidate on Github
 First make sure you work on the release branch named `rX.Y`, e.g, `r0.3`. 
