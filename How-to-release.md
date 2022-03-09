@@ -203,7 +203,7 @@ Once the release candidate has been reviewed and approved by the community, the 
 ```
 # Checkout to the latest successful-voted tag
 git checkout v0.3.0-rc2
-# Tag this commit as `v0.3.0` and push
+# Tag this existing tag again as a formal release tag `v0.3.0` and push
 git tag v0.3.0
 git push origin v0.3.0
 ```
