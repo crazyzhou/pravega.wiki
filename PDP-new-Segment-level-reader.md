@@ -1,12 +1,26 @@
 
+```java
+public class Controller {
+
+   /*
+      Return the list of Segment Ranges for each segment. 
+      If there are scaling events in between, return the segment ranges before the scaling happens.
+
+      Enhancement: The range returns could be the data in cache or a reasonable amount to help the rate limiting
+   */
+   List<SegmentRange> getSegmentRanges(StreamCut start, StreamCut end);
+
+}
+
+```
 
 ```java
-public class ReaderGroup {
+public class ReaderGroupV2 {
     String name;
 
     /*
        Internally kept for tracking the segments from the subscribed streams
-       Enhancement: For new scaling segments, there should be either a backend or a public method call to update(When predecessor segments are removed, add the successor).
+       Enhancement: For new scaling segments, there should be either a backend or a public method call for Controller::getSegmentRanges to update(When predecessor segments finished, add the successor).
     */
     List<SegmentRange> all;
     
