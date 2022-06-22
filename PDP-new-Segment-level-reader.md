@@ -43,8 +43,6 @@ public class SegmentEventReader {
 
     /*
        Internally kept to record the byte offset of each assigned segment for the read progress
-
-       Enhancement: To fix the Spark connector rate-limiting problem, we may also need to support the offset that is not an event boundary 
     */
     Map<SegmentRange, long> offsetMap;
 
