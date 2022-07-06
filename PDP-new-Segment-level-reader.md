@@ -8,7 +8,7 @@ public class Controller {
 
       Enhancement: The range returns could be the data in cache or a reasonable amount to help the rate limiting
    */
-   List<SegmentRange> getSegmentRanges(StreamCut start, StreamCut end);
+   List<SegmentRange> getSegmentRanges(StreamCut start, @Nullable StreamCut end);
 
 }
 
@@ -61,6 +61,8 @@ public class SegmentEventReader {
        @return events with Segment and offset in order
     */
     Iterator<EventRead> readNextEvents();
+
+    void commit(Map<SegmentRange, long> offsets);
 
     void close();
 }
