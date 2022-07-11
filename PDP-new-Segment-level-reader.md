@@ -1,3 +1,38 @@
+# Proposal for implementation of a new Segment level reader
+
+**Status**: Under Discussion
+
+**Related issues**:  #TBD
+
+## Motivation
+
+The current Pravega event stream reader client is very self-contained, all the internal complication is secretly done within Pravega client, while only exposing the stream-level API to end users. This seems enough for the Java client users, however, the hiding of the internals does not help on the integration of the computing engines, as they want to manage the read progress themselves per task to have a nice end-to-end checkpoint-based recovery story.
+
+This reader design is because Pravega has the ability of segment auto-scale with ingestion load to split and merge segments. This forces Pravega client to handle the segment split/merge and also rebalance between segment output streams, and therefore, we have introduced the reader group terms to synchronize all these things.
+
+In order to support computing engines better, we need to design a new reader interface from an angle of a computing engine to see how we can support them better, which here proposes a design of a segment level reader. 
+
+There are multiple reasons for which users or Pravega may want a new Segment level reader.
+1. Integration for ecosystem: Both Spark and Flink connectors would expect a source connector to implement its interface by a discovery and then distribution model of the read workload. Such distribution would require the downstream messaging system to provide a way to read from a physical portion of data, e.g. Segment in Pravega.
+
+ref:
+
+https://cwiki.apache.org/confluence/display/FLINK/FLIP-27%3A+Refactor+Source+Interface
+
+https://issues.apache.org/jira/browse/SPARK-15689
+
+2. Closer to Kafka client model: Some Kafka applications use the `assign(Partition)` interface in the `KafkaConsumer` to read from a specific partition in a Kafka topic. This also helps to narrow the gap in Kafka adapter.
+
+## Approaches
+
+As we do not want to break the compatibility of the old client, we need to introduce a new package for the new client interfaces. There are two choices.
+
+### Implement the client logic same as the rust client reader.
+
+In the rust client, we have a similar logic for segment reader. A reader can actively get a segment slice, and then read events by iterating the slice. It fixes part of the problem of the segment reader, but it still use the reader group to synchronize the progress, which does not fit the model. Besides, the active segment get is not enough, giving a total set of active segments is preferred. So we would not choose this option.
+
+### Implement a new set of client interface
+For the integration of the computing engines, we need to offer a new set of interface. The draft API would be like below.
 
 ```java
 public class Controller {
@@ -68,3 +103,6 @@ public class SegmentEventReader {
 }
 
 ```
+
+## How to deal with the auto scale segments
+To be continued.
