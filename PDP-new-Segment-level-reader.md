@@ -32,12 +32,22 @@ As we do not want to break the compatibility of the old client, we need to intro
 In the rust client, we have a similar logic for segment reader. A reader can actively get a segment slice, and then read events by iterating the slice. It fixes part of the problem of the segment reader, but it still use the reader group to synchronize the progress, which does not fit the model. Besides, the active segment get is not enough, giving a total set of active segments is preferred. So we would not choose this option.
 
 ### Implement a new set of client interface
-For the integration of the computing engines, we need to offer a new set of interface. The draft API would be like below.
+For the integration of the computing engines, we need to offer a new set of interfaces.
+
+The general idea is to have these things:
+
+In the reader, we need to have a way to assign one or more segments and perform read on it. During the read, it would need to maintain a offset map of all the assigned segments for the read progress, and has a `commit` machanism to inform Pravega back that the processing succeeded. If a reader stops and comes back later, it can choose to restart from a position.
+
+To orchestrate each reader’s progress, the readers are still organized under a reader group, identified with a name. A group contains one or more readers. In general, when you scale up your application, it creates a consumer joining the same group. Each record from a stream is only received once per reader group, by a specific reader from that group. On the reader group level, we would need a method to get the current stream segments from a stream.
+
+The draft API would be like below.
+
 
 ```java
 public class Controller {
 
    /*
+      Used in the reader group.
       Return the list of Segment Ranges for each segment. 
       If there are scaling events in between, return the segment ranges before the scaling happens.
 
@@ -105,4 +115,12 @@ public class SegmentEventReader {
 ```
 
 ## How to deal with the auto scale segments
-To be continued.
+
+When we read till the end of a segment, the reader needs to unassign the segment and inform the reader group to remove this segment as well, and the reader group would need to update its unassigned segments to see if there are any new successor segments that are available to read. Successor segments can be added only when all their predecessor segments are finished reading.
+
+The downstream readers needs to actively assign the new segments to continue reading.
+
+# Development plan
+
+1. We focus on the fixed number of segments that do not need to periodically or actively check the segment information. This can give us the basic functionality for the downstream connectors to integrate.
+2. We add the controller call and logics to handle auto-scaling.
