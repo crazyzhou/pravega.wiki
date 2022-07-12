@@ -36,7 +36,7 @@ For the integration of the computing engines, we need to offer a new set of inte
 
 The general idea is to have these things:
 
-In the reader, we need to have a way to assign one or more segments and perform read on it. During the read, it would need to maintain a offset map of all the assigned segments for the read progress, and has a `commit` machanism to inform Pravega back that the processing succeeded. If a reader stops and comes back later, it can choose to restart from a position.
+In the reader, we need to have a way to assign one or more segments and perform read on it. During the read, it would need to maintain a offset map of all the assigned segments for the read progress. The API caller needs to maintain its offset map as the progress for processing as well. If a reader stops and comes back later, it can choose to restart from a persisted position.
 
 To orchestrate each reader’s progress, the readers are still organized under a reader group, identified with a name. A group contains one or more readers. In general, when you scale up your application, it creates a consumer joining the same group. Each record from a stream is only received once per reader group, by a specific reader from that group. On the reader group level, we would need a method to get the current stream segments from a stream.
 
@@ -107,8 +107,6 @@ public class SegmentEventReader {
     */
     Iterator<EventRead> readNextEvents();
 
-    void commit(Map<SegmentRange, long> offsets);
-
     void close();
 }
 
@@ -120,7 +118,9 @@ When we read till the end of a segment, the reader needs to unassign the segment
 
 The downstream readers needs to actively assign the new segments to continue reading.
 
-# Development plan
+## Development plan
 
 1. We focus on the fixed number of segments that do not need to periodically or actively check the segment information. This can give us the basic functionality for the downstream connectors to integrate.
 2. We add the controller call and logics to handle auto-scaling.
+3. Still open: Develop an automatic assign method on the reader group for all readers based on load balance.
+4. Still open: Support a `void commit(Map<SegmentRange, long> offsets);` method that informs Pravega back of the processing succeeded, but this map also needs to be internally persisted, so when reader recovers, it can go back to its last-committed position.
