@@ -44,31 +44,15 @@ The draft API would be like below.
 
 
 ```java
-public class Controller {
-
-   /*
-      Used in the reader group.
-      Return the list of Segment Ranges for each segment. 
-      If there are scaling events in between, return the segment ranges before the scaling happens.
-
-      Enhancement: The range returns could be the data in cache or a reasonable amount to help the rate limiting
-   */
-   List<SegmentRange> getSegmentRanges(StreamCut start, @Nullable StreamCut end);
-
-}
-
-```
-
-```java
 public class ReaderGroupV2 {
     String name;
+    
+    List<Segment> finished;
 
     /*
-       Internally kept for tracking the segments from the subscribed streams
-       Enhancement: For new scaling segments, there should be either a backend or a public method call for Controller::getSegmentRanges to update(When predecessor segments finished, add the successor).
+       Internally recorded for tracking the segments from the subscribed streams
+       Enhancement: For new scaling segments, there should be either a backend or a public method call to update based on the finished segments(When predecessor segments finished, add the successor).
     */
-    List<SegmentRange> all;
-    
     @Getter
     List<SegmentRange> unassigned;
 
@@ -77,9 +61,11 @@ public class ReaderGroupV2 {
        update the segment ranges in the implementation
     */
     void subscribe(List<Stream> streams);
+    void subscribe(Stream stream);
     void subscribe(List<Stream, StreamCut, StreamCut> streamWithCuts);
 
     void addReader(SegmentEventReader reader);
+    void removeReader(SegmentEventReader reader);
 }
 ```
 
@@ -100,17 +86,86 @@ public class SegmentEventReader {
     void assign(List<SegmentRange> slices);
 
     /*
-       Read events for all assigned segments, read a reasonable amount of data out in order async and meanwhile update offsetMap
+       Read events for all assigned segments, read a reasonable amount of data out in order async
        EventRead needs to contain the segment and offset information for the caller to make up its own offsetMap.
 
        @return events with Segment and offset in order
     */
     Iterator<EventRead> readNextEvents();
 
+    /*
+       Update the internal offsetMap, when it reaches the end of a segment, inform the reader group with its finished segment to update its unassigned.
+    */
+    void commit(Map<SegmentRange, long> offsets);
+
+    /*
+       Close all connections
+    */
     void close();
 }
 
 ```
+
+### How user use this reader
+
+```java
+ReaderGroupV2 rg = new ReaderGroup("rg-name");
+
+rg.subscribe(Stream.of("scope", "stream"));
+
+// if 2 readers in RG
+SegmentEventReader reader1 = new SegmentEventReader();
+SegmentEventReader reader2 = new SegmentEventReader();
+
+// Initial assignment
+// Call once for a fixed stream
+// Call periodically in a backend thread for an auto-scale stream
+checkReassign()
+
+class ReaderRunnable implements Runnable {
+   SegmentEventReader reader;
+
+   public ReaderRunnable(SegmentEventReader reader) {
+      this.reader = reader;
+   }
+
+   @Override
+   public void run() {
+      rg.addReader(reader);
+      while (true) {
+         Iterator<EventRead> eventReads = reader.readNextEvents();
+         eventReads.forEachRemaining( e -> print(e.getEvent()));
+      }
+   }
+}
+
+ReaderRunnable r = new ReaderRunnable();
+
+// Reader 1 on Thread 1
+new Thread(r).start();
+
+// Reader 2 on Thread 2
+new Thread(r).start();
+
+void checkReassign() {
+   List<SegmentRange> current = rg.getUnassigned();
+   if (current != null) {
+      for (int i=0; i < segments.size(); i++) {
+         if (i % 2 == 0) {
+            reader1.assign(segments[i]);
+         } else {
+            reader2.assign(segments[i]);
+         }
+      }
+   }
+}
+
+```
+
+## How Flink connectors integrate with this new API
+
+### Flink
+Split maps to a SegmentRange, the enumerator manages a reader group and reader assignment.
 
 ## How to deal with the auto scale segments
 
