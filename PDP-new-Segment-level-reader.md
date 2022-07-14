@@ -116,6 +116,8 @@ rg.subscribe(Stream.of("scope", "stream"));
 // if 2 readers in RG
 SegmentEventReader reader1 = new SegmentEventReader();
 SegmentEventReader reader2 = new SegmentEventReader();
+rg.addReader(reader1);
+rg.addReader(reader2);
 
 // Initial assignment
 // Call once for a fixed stream
@@ -131,7 +133,6 @@ class ReaderRunnable implements Runnable {
 
    @Override
    public void run() {
-      rg.addReader(reader);
       while (true) {
          Iterator<EventRead> eventReads = reader.readNextEvents();
          eventReads.forEachRemaining( e -> print(e.getEvent()));
@@ -159,7 +160,6 @@ void checkReassign() {
       }
    }
 }
-
 ```
 
 ## How Flink connectors integrate with this new API
