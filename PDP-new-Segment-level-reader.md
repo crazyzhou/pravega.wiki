@@ -44,6 +44,9 @@ The draft API would be like below.
 
 
 ```java
+/*
+   This class needs to be stateless(no state to persist) to better support a partial recovery. 
+*/
 public class ReaderGroupV2 {
     String name;
     
